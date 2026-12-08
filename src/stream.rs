@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (c) 2026 Span Brain
+// Copyright (c) 2026 Sylvode LLC
 
 //! Account-scoped cursors and read-side refreshes driven by the daemon journal.
 use crate::read_model::generated_code;

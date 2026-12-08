@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (c) 2026 Span Brain
+// Copyright (c) 2026 Sylvode LLC
 
 //! Account creation, unlock, code rotation and recovery.
 //! Locked accounts always retain an unlock screen until successful authentication.

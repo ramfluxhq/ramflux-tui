@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (c) 2026 Span Brain
+// Copyright (c) 2026 Sylvode LLC
 
 use clap::{CommandFactory, FromArgMatches, Parser};
 use crossterm::event::{self, Event, KeyEventKind};

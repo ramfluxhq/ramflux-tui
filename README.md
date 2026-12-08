@@ -58,7 +58,7 @@ flow with the SDK's invitation identifiers.
 Ramflux TUI is licensed under AGPL-3.0-or-later with the Ramflux App Store
 Exception. See `LICENSE` and `LICENSING.md`.
 
-Ramflux is part of Span Brain.
+Ramflux is part of Sylvode LLC ([sylvode.org](https://sylvode.org)).
 
 Device revocation requires a daemon acknowledgement containing the matching device,
 a successful revocation result and the signed device-set epoch. The contacts panel
