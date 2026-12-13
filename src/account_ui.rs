@@ -782,8 +782,7 @@ impl TuiApp {
             Mode::Create(create) => create
                 .phrase
                 .as_ref()
-                .map(|phrase| i18n::numbered_phrase(locale, phrase))
-                .unwrap_or_default(),
+                .map_or_default(|phrase| i18n::numbered_phrase(locale, phrase)),
             Mode::Recover(recover) if matches!(recover.step, RecoverStep::Anchor) => i18n::say(
                 locale,
                 Key::RecoverWarning,

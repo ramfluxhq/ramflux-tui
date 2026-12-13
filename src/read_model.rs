@@ -425,11 +425,8 @@ fn render_body(
             Vec::new(),
         )),
         "content" => {
-            let attachments = view
-                .content
-                .as_ref()
-                .map(|content| referenced_media(&view.id, content))
-                .unwrap_or_default();
+            let attachments =
+                view.content.as_ref().map_or_default(|content| referenced_media(&view.id, content));
             Ok((
                 view.text.clone().unwrap_or_default(),
                 "content".to_owned(),

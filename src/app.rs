@@ -1768,8 +1768,7 @@ impl TuiApp {
     }
 
     fn sync_conversation_preview(&mut self) {
-        let preview =
-            self.state.messages.first().map(|message| message.body.clone()).unwrap_or_default();
+        let preview = self.state.messages.first().map_or_default(|message| message.body.clone());
         let conversation_id = self.selected_conversation().map(|row| row.id.clone());
         let Some(conversation_id) = conversation_id else {
             return;
