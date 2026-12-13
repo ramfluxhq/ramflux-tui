@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Sylvode LLC
 
 use clap::{CommandFactory, FromArgMatches, Parser};
-use crossterm::event::{self, Event, KeyEventKind};
+use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
@@ -95,10 +95,16 @@ async fn run_terminal_loop(
         if event::poll(Duration::from_millis(100)).map_err(|error| io_error(&error))?
             && let Event::Key(key) = event::read().map_err(|error| io_error(&error))?
             && key.kind == KeyEventKind::Press
-            && let Some(input) =
-                if app.captures_text() { account_key(key.code) } else { key_to_input(key.code) }
         {
-            app.dispatch_input(bus, input).await;
+            if key.modifiers.contains(KeyModifiers::CONTROL)
+                && matches!(key.code, KeyCode::Char('c' | 'C'))
+            {
+                app.request_quit();
+            } else if let Some(input) =
+                if app.captures_text() { account_key(key.code) } else { key_to_input(key.code) }
+            {
+                app.dispatch_input(bus, input).await;
+            }
         }
     }
     Ok(())

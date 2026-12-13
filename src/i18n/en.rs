@@ -20,10 +20,10 @@ fn account(key: Key) -> Option<&'static str> {
     Some(match key {
         Key::ChooseAccount => "Choose an account",
         Key::ChooseAccountHint => "Up/Down selects. Enter opens. Esc quits.",
-        Key::UnlockHint => "Enter unlocks. Esc clears the code.",
+        Key::UnlockHint => "Enter unlocks. Esc clears the code. Ctrl+C quits.",
         Key::HintKeys => "L lock  N new  P change code  Y recover  G language",
-        Key::HintConfirm => "Enter confirms. Esc cancels.",
-        Key::HintHidePhrase => "Write the words down. Enter hides them.",
+        Key::HintConfirm => "Enter confirms. Esc cancels. Ctrl+C quits.",
+        Key::HintHidePhrase => "Write the words down. Enter hides them. Ctrl+C quits.",
         Key::UnlockTitle | Key::RecoverCodeTitle => "Account code",
         Key::CreateNameTitle => "Display name",
         Key::CreatePhraseTitle | Key::RecoverPhraseTitle => "Recovery phrase",

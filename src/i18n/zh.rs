@@ -20,10 +20,10 @@ fn account(key: Key) -> Option<&'static str> {
     Some(match key {
         Key::ChooseAccount => "选择账户",
         Key::ChooseAccountHint => "上下键选择。回车打开。Esc 退出。",
-        Key::UnlockHint => "回车解锁。Esc 清除口令。",
+        Key::UnlockHint => "回车解锁。Esc 清除口令。Ctrl+C 退出。",
         Key::HintKeys => "L 锁定  N 新建  P 修改口令  Y 恢复  G 语言",
-        Key::HintConfirm => "回车确认。Esc 取消。",
-        Key::HintHidePhrase => "请抄下这些词。回车后隐藏。",
+        Key::HintConfirm => "回车确认。Esc 取消。Ctrl+C 退出。",
+        Key::HintHidePhrase => "请抄下这些词。回车后隐藏。Ctrl+C 退出。",
         Key::UnlockTitle | Key::RecoverCodeTitle => "账户口令",
         Key::CreateNameTitle => "显示名称",
         Key::CreatePhraseTitle | Key::RecoverPhraseTitle => "恢复短语",

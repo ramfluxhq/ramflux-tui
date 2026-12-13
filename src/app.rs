@@ -116,6 +116,11 @@ impl TuiApp {
         self.should_quit
     }
 
+    /// Requests a clean terminal exit regardless of which screen or text input is active.
+    pub const fn request_quit(&mut self) {
+        self.should_quit = true;
+    }
+
     /// Sets the local device id used as the sender id for direct messages.
     pub fn set_local_device_id(&mut self, device_id: impl Into<String>) {
         self.state.local_device_id = Some(device_id.into());
