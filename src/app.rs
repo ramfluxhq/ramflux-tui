@@ -116,6 +116,12 @@ impl TuiApp {
         self.should_quit
     }
 
+    /// Returns true while account content is hidden behind a lock screen.
+    #[must_use]
+    pub const fn is_content_locked(&self) -> bool {
+        self.content_locked
+    }
+
     /// Requests a clean terminal exit regardless of which screen or text input is active.
     pub const fn request_quit(&mut self) {
         self.should_quit = true;

@@ -15,12 +15,13 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 const DEFAULT_SOCKET: &str = "/tmp/ramflux/rfd.sock";
+const MAX_EVENTS_PER_TICK: usize = 64;
 
 #[derive(Parser)]
 #[command(name = "rf-tui")]
 struct Cli {
-    #[arg(long, default_value = DEFAULT_SOCKET)]
-    socket: PathBuf,
+    #[arg(long)]
+    socket: Option<PathBuf>,
     #[arg(long, default_value = ramflux_cli_pro::DEFAULT_ACCOUNT_ID)]
     account: String,
     #[arg(long)]
@@ -52,14 +53,15 @@ async fn run() -> Result<(), TuiError> {
         Ok(cli) => cli,
         Err(error) => error.exit(),
     };
-    let mut bus = SdkLocalBus::connect(&cli.socket).await?;
+    let socket = cli.socket.unwrap_or_else(default_socket_path);
+    let mut bus = SdkLocalBus::connect(&socket).await?;
     let mut app = TuiApp::new(cli.account);
-    app.set_socket(&cli.socket);
+    app.set_socket(&socket);
     app.apply_locale(cli.lang.as_deref());
     app.start_session(&mut bus).await?;
 
     let mut terminal = setup_terminal()?;
-    let result = run_terminal_loop(&mut terminal, &mut app, &mut bus, &cli.socket).await;
+    let result = run_terminal_loop(&mut terminal, &mut app, &mut bus, &socket).await;
     restore_terminal(&mut terminal)?;
     result
 }
@@ -76,23 +78,33 @@ async fn run_terminal_loop(
             app.sync_lock_status(bus).await;
             lock_check = tokio::time::Instant::now();
         }
-        match tokio::time::timeout(Duration::from_millis(1), bus.next_event()).await {
-            Ok(Ok(event)) => {
-                if let Err(error) = app.apply_stream_event(bus, &event).await {
-                    app.sync_lock_status(bus).await;
-                    app.note_stream_failure(&error);
-                    reconnect(app, bus, socket).await;
+        let mut drained = 0;
+        while drained < MAX_EVENTS_PER_TICK {
+            let wait = if drained == 0 { Duration::from_millis(1) } else { Duration::ZERO };
+            match tokio::time::timeout(wait, bus.next_event()).await {
+                Ok(Ok(event)) => {
+                    drained += 1;
+                    if let Err(error) = app.apply_stream_event(bus, &event).await {
+                        app.note_stream_failure(&error);
+                        reconnect(app, bus, socket).await;
+                        break;
+                    }
                 }
+                Ok(Err(error)) => {
+                    app.note_reconnecting(&error);
+                    reconnect(app, bus, socket).await;
+                    break;
+                }
+                Err(_) => break,
             }
-            Ok(Err(error)) => {
-                app.sync_lock_status(bus).await;
-                app.note_reconnecting(&error);
-                reconnect(app, bus, socket).await;
-            }
-            Err(_) => {}
         }
         terminal.draw(|frame| app.render(frame)).map_err(|error| io_error(&error))?;
-        if event::poll(Duration::from_millis(100)).map_err(|error| io_error(&error))?
+        let poll_timeout = if drained == MAX_EVENTS_PER_TICK {
+            Duration::ZERO
+        } else {
+            Duration::from_millis(100)
+        };
+        if event::poll(poll_timeout).map_err(|error| io_error(&error))?
             && let Event::Key(key) = event::read().map_err(|error| io_error(&error))?
             && key.kind == KeyEventKind::Press
         {
@@ -156,15 +168,47 @@ fn io_error(error: &io::Error) -> TuiError {
     TuiError::Sdk(ramflux_sdk::SdkError::LocalBus(error.to_string()))
 }
 
+fn default_socket_path() -> PathBuf {
+    if let Some(raw) = std::env::var_os("XDG_RUNTIME_DIR")
+        && !raw.is_empty()
+    {
+        let dir = PathBuf::from(raw);
+        if dir.is_absolute() {
+            let xdg_sock = dir.join("ramflux").join("rfd.sock");
+            let use_xdg = if cfg!(target_os = "linux") {
+                xdg_sock.exists() || !std::path::Path::new(DEFAULT_SOCKET).exists()
+            } else {
+                xdg_sock.exists()
+            };
+            if use_xdg {
+                return xdg_sock;
+            }
+        }
+    }
+    PathBuf::from(DEFAULT_SOCKET)
+}
+
 async fn reconnect(app: &mut TuiApp, bus: &mut SdkLocalBus, socket: &std::path::Path) {
     tokio::time::sleep(Duration::from_millis(250)).await;
-    if let Ok(connected) = SdkLocalBus::connect(socket).await {
-        *bus = connected;
-        if app.captures_text() {
-            return;
+    match SdkLocalBus::connect(socket).await {
+        Ok(connected) => {
+            *bus = connected;
+            app.sync_lock_status(bus).await;
+            if app.is_content_locked() {
+                return;
+            }
+            if app.captures_text() {
+                if let Err(error) = app.open_subscription(bus).await {
+                    app.note_reconnecting(&error);
+                }
+                return;
+            }
+            if let Err(error) = app.refresh_all(bus).await {
+                app.note_reconnecting(&error);
+            }
         }
-        if let Err(error) = app.refresh_all(bus).await {
-            app.note_reconnecting(&error);
+        Err(_) => {
+            app.sync_lock_status(bus).await;
         }
     }
 }
